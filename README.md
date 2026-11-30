@@ -39,6 +39,10 @@ python3 collector/collect.py
 
 GitHub 上由外部排程每 10 分鐘觸發 `.github/workflows/collect.yml`，並把新資料 commit 回 repo。
 
+## 資料品質檢查
+
+`analysis/clean.py` 會把每筆資料標成正常／閉館／異常／缺值，並輸出每日報表。規則與用法見 [analysis/README.md](analysis/README.md)。
+
 ## 注意事項
 
 - **repo 請設為公開**：公開 repo 的 GitHub Actions 不限分鐘數；私人 repo 每月只有 2,000 分鐘免費額度，每 10 分鐘跑一次一個月約需 4,300 分鐘，會超過。
