@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-06T11:20:00+08:00",
+ "updated": "2026-12-06T11:30:00+08:00",
  "venues": {
   "台大綜合體育館": {
    "gym": {
-    "count": 44,
+    "count": 41,
     "capacity": 161
    },
    "pool": {
-    "count": 19,
+    "count": 18,
     "capacity": 130
    }
   }
