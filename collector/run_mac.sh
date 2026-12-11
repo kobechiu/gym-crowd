@@ -8,6 +8,7 @@ PY=/Library/Frameworks/Python.framework/Versions/3.14/bin/python3
 echo "── $(date '+%Y-%m-%d %H:%M:%S')"
 git pull --rebase --quiet || exit 1          # 先拿最新的 data，避免和 Actions 重複寫入
 "$PY" collector/collect.py                    # 失敗也會寫一筆 error 紀錄，所以不看回傳值
+"$PY" analysis/weekly.py --daily             # 每天第一次收集時重算 weekly_avg.json
 git add data
 git diff --cached --quiet && exit 0
 git commit --quiet -m "data: $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M') (Mac)"

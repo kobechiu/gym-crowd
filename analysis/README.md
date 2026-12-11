@@ -9,6 +9,7 @@
 ```bash
 python3 analysis/clean.py        # 產生報表
 python3 analysis/test_clean.py   # 跑規則測試
+python3 analysis/weekly.py       # 產生 data/weekly_avg.json（加 --plot 另畫 analysis/figures/weekly_heatmap.png）
 ```
 
 輸出在 `analysis/output/`（不放進 git，需要時重新產生即可）：
@@ -51,3 +52,12 @@ python3 analysis/test_clean.py   # 跑規則測試
 - 12/8 09:00 起 GitHub Actions 連不上台大網站（`error:URLError`），改由組員的 Mac 收集（`collector/run_mac.sh`）。
 - 同一天起台大網頁的人數停在**健身中心 36、游泳池 13**，「最後更新時間」照常變動，但人數連半夜都不變，判斷是台大的計數器卡住。這段資料由「連續 3 小時不變」規則標成異常。
 - 閉館後計數器本來就會停在最後的人數直到午夜（約 2 小時）；開館中也觀察過 12/6 18:20–20:50 停在 5 人，所以門檻設為 3 小時，避免誤判。
+
+## 每週各時段平均（weekly_avg.json）
+
+`analysis/weekly.py` 只用健身中心「正常」的資料，依星期 × 30 分鐘（6:00–22:00）算平均，輸出 `data/weekly_avg.json` 給網頁畫熱度圖與「何時人少」。格式見 pocket-coach 的 issue #5。
+
+- 只用 11/29 20:10 外部排程開始後的資料；閉館時間之後計數器會停在最後的人數，不採用。
+- 先算每一天每個時段的平均，再平均同一個星期幾的各天，`n` 是用了幾天。
+- `collector/run_mac.sh` 每天第一次收集時會呼叫 `weekly.py --daily` 自動更新。
+- 目前可用的資料是 11/30–12/8 共 9 天（12/8 起計數器卡住），大部分時段 `n` 只有 1，平均僅供參考。
