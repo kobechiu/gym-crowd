@@ -31,6 +31,7 @@ INTERVAL = timedelta(minutes=10)
 SPIKE_DIFF = 40        # 和前後兩筆都差超過這麼多人
 NEIGHBOR_AGREE = 20    # 而前後兩筆彼此相差不超過這麼多人
 NEIGHBOR_WINDOW = timedelta(minutes=25)  # 前後筆必須在這個時間內才拿來比較
+STUCK_DURATION = timedelta(hours=3)      # 同一個非 0 人數持續這麼久 → 計數器卡住（12/8 起卡在 36 人）
 
 LABEL_OK, LABEL_CLOSED, LABEL_ANOMALY, LABEL_MISSING = "正常", "閉館", "異常", "缺值"
 
@@ -111,10 +112,14 @@ def classify(readings: list[Reading]) -> list[Reading]:
         by_fac[r.facility].append(r)
 
     for series in by_fac.values():
+        stuck = stuck_runs(series)
         for i, r in enumerate(series):
             notes = []
             if r.capacity and r.count >= r.capacity:
                 r.label, r.note = LABEL_ANOMALY, f"人數 {r.count} 達到或超過最大乘載 {r.capacity}"
+                continue
+            if i in stuck:
+                r.label, r.note = LABEL_ANOMALY, stuck[i]
                 continue
             if is_spike(series, i):
                 r.label, r.note = LABEL_ANOMALY, "和前後兩筆差距過大（單點暴衝）"
@@ -128,6 +133,26 @@ def classify(readings: list[Reading]) -> list[Reading]:
                 notes.append("清場時間")
             r.label, r.note = LABEL_OK, "；".join(notes)
     return readings
+
+
+def stuck_runs(series: list[Reading]) -> dict[int, str]:
+    """連續好幾筆都是同一個非 0 人數，而且從第一筆到最後一筆超過 STUCK_DURATION → 整段都算卡住。
+
+    閉館後計數器常停在最後的人數直到午夜（約 2 小時），單日最長觀察到 2.5 小時，所以門檻設 3 小時。
+    """
+    out: dict[int, str] = {}
+    i = 0
+    while i < len(series):
+        j = i
+        while j + 1 < len(series) and series[j + 1].count == series[i].count:
+            j += 1
+        span = series[j].time - series[i].time
+        if series[i].count and span >= STUCK_DURATION:
+            hours = span.total_seconds() / 3600
+            note = f"人數連續 {hours:.0f} 小時都是 {series[i].count}（計數器可能卡住）"
+            out.update({k: note for k in range(i, j + 1)})
+        i = j + 1
+    return out
 
 
 def is_spike(series: list[Reading], i: int) -> bool:

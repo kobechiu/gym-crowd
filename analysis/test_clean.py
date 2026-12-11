@@ -36,6 +36,16 @@ class OpeningHours(unittest.TestCase):
 
 
 class Classify(unittest.TestCase):
+    def test_stuck_counter_is_anomaly(self):
+        # 從 10:00 到 13:00 每 10 分鐘都是 36 人 → 整段異常
+        rs = [gym((at("2026-12-09T10:00") + timedelta(minutes=10 * k)).isoformat()[:16], 36) for k in range(19)]
+        self.assertTrue(all(r.label == clean.LABEL_ANOMALY for r in clean.classify(rs)))
+
+    def test_short_flat_period_is_ok(self):
+        # 2 小時不變（例如閉館後停在最後人數）不算卡住
+        rs = [gym((at("2026-12-09T10:00") + timedelta(minutes=10 * k)).isoformat()[:16], 5) for k in range(13)]
+        self.assertTrue(all(r.label == clean.LABEL_OK for r in clean.classify(rs)))
+
     def test_capacity_is_anomaly(self):
         r = clean.classify([gym("2026-11-23T17:49", 161)])[0]
         self.assertEqual(r.label, clean.LABEL_ANOMALY)
