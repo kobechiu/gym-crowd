@@ -19,7 +19,7 @@ def gym(s: str, count: int, cap: int = 161) -> Reading:
 
 class OpeningHours(unittest.TestCase):
     def test_weekday_saturday_sunday(self):
-        self.assertEqual(clean.official_hours(date(2026, 11, 27)), (clean.time(8), clean.time(22)))   # 五
+        self.assertEqual(clean.official_hours(date(2026, 11, 27)), (clean.time(6), clean.time(22)))   # 五
         self.assertEqual(clean.official_hours(date(2026, 11, 28)), (clean.time(9), clean.time(22)))   # 六
         self.assertEqual(clean.official_hours(date(2026, 11, 29)), (clean.time(9), clean.time(18)))   # 日
 
@@ -64,7 +64,7 @@ class Classify(unittest.TestCase):
 
     def test_closed_and_outside_hours(self):
         closed = clean.classify([gym("2026-11-29T21:00", 0)])[0]
-        early = clean.classify([gym("2026-11-30T06:30", 8)])[0]
+        early = clean.classify([gym("2026-11-30T05:30", 8)])[0]
         self.assertEqual(closed.label, clean.LABEL_CLOSED)
         self.assertEqual(early.label, clean.LABEL_OK)
         self.assertIn("開放時間外", early.note)

@@ -38,10 +38,10 @@ LABEL_OK, LABEL_CLOSED, LABEL_ANOMALY, LABEL_MISSING = "正常", "閉館", "異�
 
 # ── 開放時間 ─────────────────────────────────────────────
 def official_hours(d: date) -> tuple[time, time]:
-    """官網公告的綜合體育館開放時間：週一～五 8–22、週六 9–22、週日 9–18。"""
+    """官網公告的綜合體育館開放時間：週一～五 6–22、週六 9–22、週日 9–18。"""
     wd = d.weekday()  # 0 = 星期一
     if wd <= 4:
-        return time(8), time(22)
+        return time(6), time(22)
     if wd == 5:
         return time(9), time(22)
     return time(9), time(18)
