@@ -32,7 +32,7 @@ LABELS = "一二三四五六日"
 def usable(r: clean.Reading) -> bool:
     if r.facility != "gym" or r.label != clean.LABEL_OK or r.time < clean.SCHEDULE_START:
         return False
-    _, close = clean.opening_window(r.time.date())
+    _, close = clean.official_hours(r.time.date())
     return FIRST <= r.time.time() < min(LAST, close)
 
 

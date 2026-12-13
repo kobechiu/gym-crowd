@@ -23,12 +23,11 @@ class OpeningHours(unittest.TestCase):
         self.assertEqual(clean.official_hours(date(2026, 11, 28)), (clean.time(9), clean.time(22)))   # 六
         self.assertEqual(clean.official_hours(date(2026, 11, 29)), (clean.time(9), clean.time(18)))   # 日
 
-    def test_fourth_monday(self):
-        self.assertTrue(clean.is_fourth_monday(date(2026, 11, 23)))
-        self.assertFalse(clean.is_fourth_monday(date(2026, 11, 16)))   # 第三個星期一
-        self.assertFalse(clean.is_fourth_monday(date(2026, 11, 30)))   # 第五個星期一
-        self.assertFalse(clean.within_official_hours(at("2026-11-23T10:00")))
-        self.assertTrue(clean.within_official_hours(at("2026-11-23T17:30")))
+    def test_within_hours(self):
+        self.assertTrue(clean.within_official_hours(at("2026-11-23T10:00")))    # 第四個星期一也照常開
+        self.assertTrue(clean.within_official_hours(at("2026-11-23T06:00")))
+        self.assertFalse(clean.within_official_hours(at("2026-11-23T05:50")))
+        self.assertFalse(clean.within_official_hours(at("2026-11-29T18:00")))   # 週日 18:00 閉館
 
     def test_clearing(self):
         self.assertTrue(clean.in_clearing(at("2026-11-29T17:40")))    # 週日 18:00 閉館

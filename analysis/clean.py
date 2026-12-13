@@ -47,26 +47,14 @@ def official_hours(d: date) -> tuple[time, time]:
     return time(9), time(18)
 
 
-def is_fourth_monday(d: date) -> bool:
-    """每個月第四個星期一，健身中心與溫水泳池休館，17:00 後才開放。"""
-    return d.weekday() == 0 and 22 <= d.day <= 28
-
-
-def opening_window(d: date) -> tuple[time, time]:
-    start, end = official_hours(d)
-    if is_fourth_monday(d):
-        start = time(17)
-    return start, end
-
-
 def within_official_hours(t: datetime) -> bool:
-    start, end = opening_window(t.date())
+    start, end = official_hours(t.date())
     return start <= t.time() < end
 
 
 def in_clearing(t: datetime) -> bool:
     """閉館前 30 分鐘是清場時間。"""
-    _, end = opening_window(t.date())
+    _, end = official_hours(t.date())
     close = datetime.combine(t.date(), end, tzinfo=t.tzinfo)
     return close - timedelta(minutes=30) <= t < close
 
