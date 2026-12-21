@@ -6,7 +6,7 @@
 
 做法：
 1. 用 clean.py 的規則分類，只取健身中心、標成「正常」的資料。
-2. 只用外部排程開始（11/29 20:10）之後的資料，時段限 6:00–22:00；閉館後計數器會停在最後的人數，所以閉館時間之後的資料不用。
+2. 自己收集的資料只用外部排程開始（11/29 20:10）之後的；沒有的時段用同學的 ntufit 資料補（見 ntufit.py）。時段限 6:00–22:00；閉館後計數器會停在最後的人數，所以閉館時間之後的資料不用。
 3. 先算「某一天某個 30 分鐘時段」的平均，再把同一個星期幾的各天平均起來，n 就是用了幾天。
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clean  # noqa: E402
+import ntufit  # noqa: E402
 
 ROOT = clean.ROOT
 OUT = ROOT / "data" / "weekly_avg.json"
@@ -30,7 +31,7 @@ LABELS = "一二三四五六日"
 
 
 def usable(r: clean.Reading) -> bool:
-    if r.facility != "gym" or r.label != clean.LABEL_OK or r.time < clean.SCHEDULE_START:
+    if r.facility != "gym" or r.label != clean.LABEL_OK:
         return False
     _, close = clean.official_hours(r.time.date())
     return FIRST <= r.time.time() < min(LAST, close)
@@ -41,11 +42,26 @@ def slot_of(t: datetime) -> str:
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
-def weekly(readings: list[clean.Reading], now: datetime | None = None) -> dict:
-    per_day: dict[tuple, list[int]] = defaultdict(list)   # (日期, 時段) → 那半小時內的各筆人數
+def by_day_slot(readings: list[clean.Reading]) -> dict[tuple, list[int]]:
+    """(日期, 時段) → 那半小時內的各筆人數。"""
+    out: dict[tuple, list[int]] = defaultdict(list)
     for r in readings:
         if usable(r):
-            per_day[(r.time.date(), slot_of(r.time))].append(r.count)
+            out[(r.time.date(), slot_of(r.time))].append(r.count)
+    return out
+
+
+def merged(own: list[clean.Reading], extra: list[clean.Reading]) -> dict[tuple, list[int]]:
+    """自己收集的資料優先，沒有的時段才用 ntufit 補。
+
+    ntufit 每天只收到閉館前 30 分鐘的那一筆，單獨一筆會高估清場時段，所以少於 2 筆的時段不用。
+    """
+    mine = by_day_slot([r for r in own if r.time >= clean.SCHEDULE_START])
+    more = {k: v for k, v in by_day_slot(extra).items() if len(v) >= 2}
+    return {**more, **mine}
+
+
+def weekly(per_day: dict[tuple, list[int]], now: datetime | None = None) -> dict:
     by_slot: dict[tuple, list[float]] = defaultdict(list)  # (星期幾, 時段) → 各天的平均
     for (d, s), counts in per_day.items():
         by_slot[(d.weekday(), s)].append(sum(counts) / len(counts))
@@ -101,7 +117,7 @@ def plot(result: dict) -> None:
 def main() -> None:
     if "--daily" in sys.argv and updated_today():
         return
-    result = weekly(clean.classify(clean.load()))
+    result = weekly(merged(clean.classify(clean.load()), ntufit.load()))
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     rg = result["range"]
     print(f"已輸出 {OUT.relative_to(ROOT)}：{rg['from']}～{rg['to']}，共 {rg['days']} 天")
